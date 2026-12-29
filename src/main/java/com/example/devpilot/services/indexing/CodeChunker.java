@@ -1,6 +1,6 @@
 package com.example.devpilot.services.indexing;
 
-import devPilot.backend.service.ai.RagSettings;
+import com.example.devpilot.services.ai.RagSettings;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.beans.factory.annotation.Value;
