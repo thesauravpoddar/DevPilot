@@ -9,7 +9,7 @@ import { DevPilotIcon } from "@/components/icons/devpilot-icon";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { useCurrentUser, useLogout } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -233,8 +233,11 @@ export function GhostButtonLink({
   className?: string;
 }) {
   return (
-    <Button variant="ghost" size="sm" className={className} render={<Link href={href} />}>
+    <Link
+      className={cn(buttonVariants({ variant: "ghost", size: "sm" }), className)}
+      href={href}
+    >
       {children}
-    </Button>
+    </Link>
   );
 }

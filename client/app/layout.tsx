@@ -48,7 +48,7 @@ export default function RootLayout({
       )}
       suppressHydrationWarning
     >
-      <body className="flex min-h-svh flex-col">
+      <body className="flex min-h-svh flex-col" suppressHydrationWarning>
         <ThemeProvider
           defaultTheme="system"
         >

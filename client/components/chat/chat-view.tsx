@@ -9,7 +9,7 @@ import { ChatMessages } from "@/components/chat/chat-messages";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { IndexingState } from "@/components/chat/indexing-state";
 import { AppShell } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useChatMessages,
@@ -88,7 +88,9 @@ export function ChatView({ repoId }: { repoId: string }) {
           <p className="text-sm text-muted-foreground">
             {(repoQuery.error as Error)?.message ?? "Repository not found"}
           </p>
-          <Button render={<Link href="/dashboard" />}>Back to dashboard</Button>
+          <Link className={buttonVariants()} href="/dashboard">
+            Back to dashboard
+          </Link>
         </div>
       </AppShell>
     );
@@ -105,10 +107,13 @@ export function ChatView({ repoId }: { repoId: string }) {
           : "Waiting for indexing to finish"
       }
       actions={
-        <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
+        <Link
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+          href="/dashboard"
+        >
           <ArrowLeft data-icon="inline-start" />
           Repos
-        </Button>
+        </Link>
       }
     >
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">

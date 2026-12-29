@@ -43,7 +43,7 @@ public class RepoService {
         for (Map<String, Object> remote : remoteRepos) {
             Long githubRepoId = toLong(remote.get("id"));
             Repository repo = repositoryRepository
-                    .findByUserIdAndGithubRepoId(githubRepoId, userId)
+                    .findByUserIdAndGithubRepoId(userId, githubRepoId)
                     .orElseGet(Repository::new);
 
             String fullName = String.valueOf(remote.get("full_name"));

@@ -5,7 +5,7 @@ import java.util.UUID;
 public record UserResponse(
         UUID id,
         Long githubId,
-        String githubUserName,
+        String githubUsername,
         String displayName,
         String avatarUrl
 ) {
