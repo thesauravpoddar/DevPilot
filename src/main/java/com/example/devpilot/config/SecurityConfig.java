@@ -26,13 +26,6 @@ public class SecurityConfig {
     private final GithubOAuth2UserService githubOAuth2UserService;
 
     @Bean
-    TextEncryptor tokenEncryptor(
-            @Value("${app.token-encryption-password}") String password,
-            @Value("${app.token-encryption-salt}") String salt) {
-        return Encryptors.text(password, salt);
-    }
-
-    @Bean
     public SecurityFilterChain springSecurityFilterChain(HttpSecurity http) throws Exception {
         http.cors(
                         Customizer.withDefaults()
