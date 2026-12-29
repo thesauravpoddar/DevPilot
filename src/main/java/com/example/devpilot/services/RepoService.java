@@ -4,6 +4,7 @@ import com.example.devpilot.Entity.Repository;
 import com.example.devpilot.Entity.User;
 import com.example.devpilot.Exceptions.ResourceNotFoundException;
 import com.example.devpilot.Repository.RepositoryRepository;
+import com.example.devpilot.dto.IndexStatusResponse;
 import com.example.devpilot.dto.RepositoryResponse;
 import com.example.devpilot.services.Github.GithubApiClient;
 import lombok.RequiredArgsConstructor;
