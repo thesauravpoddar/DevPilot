@@ -9,6 +9,6 @@ public interface UserService {
 
     public User requiredById(UUID id);
     public String decryptAccessToken(User user);
-
+    public Long toLong(Object string);
     User upsertFromGithub(Map<String, Object> attributes, String accessToken, String scopes);
 }
