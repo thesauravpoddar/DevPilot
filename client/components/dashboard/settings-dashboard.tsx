@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut, Moon, Sun, UserRound } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/providers/theme-provider";
 
 import { GitHubIcon } from "@/components/icons/github-icon";
 

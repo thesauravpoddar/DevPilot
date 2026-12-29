@@ -21,12 +21,12 @@ import com.example.devpilot.security.GithubOAuth2UserService;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final AuthenticationSuccessHandler oauth2SuccessHandler;
-    private final AuthenticationFailureHandler oauth2FailureHandler;
     private final GithubOAuth2UserService githubOAuth2UserService;
 
     @Bean
-    public SecurityFilterChain springSecurityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationSuccessHandler oauth2SuccessHandler,
+                                                   AuthenticationFailureHandler oauth2FailureHandler) throws Exception {
         http.cors(
                         Customizer.withDefaults()
                 ).csrf(csrf -> csrf.disable())
