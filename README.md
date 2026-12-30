@@ -155,7 +155,3 @@ cd client && npm run build
 - `compose.yaml` starts the database only; run the backend and frontend separately using the commands above.
 - The backend's OpenAI chat and embedding models are configured in `application.properties`.
 - Keep all credentials in environment variables or a secrets manager, and use unique secrets in each environment.
-
-## License
-
-No license file is currently included. Add a `LICENSE` file before relying on or redistributing this project under a particular license.
