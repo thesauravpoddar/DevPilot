@@ -1,10 +1,14 @@
 package com.example.devpilot.Controller;
 
+import com.example.devpilot.Entity.Repository;
 import com.example.devpilot.dto.IndexStatusResponse;
 import com.example.devpilot.dto.RepositoryResponse;
 import com.example.devpilot.security.CurrentUser;
 import com.example.devpilot.services.RepoService;
+import com.example.devpilot.services.indexing.IndexingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +21,7 @@ public class RepoController {
 
     private final CurrentUser currentUser;
     private final RepoService repoService;
+    private final IndexingService indexingService;
 
     @GetMapping
     public List<RepositoryResponse> list(
@@ -34,6 +39,13 @@ public class RepoController {
         return repoService.toResponse(repoService.requireOwned(id, userId));
     }
 
+    @PostMapping("/{id}/index")
+    public ResponseEntity<RepositoryResponse> index(@PathVariable UUID id) {
+        UUID userId = currentUser.require().getId();
+        Repository repo = indexingService.startIndexing(id, userId);
+        indexingService.indexAsync(id, userId);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(repoService.toResponse(repo));
+    }
 
     @GetMapping("/{id}/status")
     public IndexStatusResponse status(@PathVariable UUID id) {
