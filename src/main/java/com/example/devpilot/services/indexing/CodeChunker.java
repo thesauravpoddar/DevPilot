@@ -23,8 +23,9 @@ public class CodeChunker {
     public CodeChunker(
             @Value("${app.indexing.chunk-size:800}") int chunkSize,
             CodeFileFilter fileFilter) {
-        // Spring AI splits by tokens; ~4 characters per token is a reasonable default for code.
-        int chunkTokens = Math.max(50, chunkSize / 4);
+        // The configured chunk size is in tokens; 800-token chunks reduce embedding requests
+        // while staying comfortably below the model's per-input limit.
+        int chunkTokens = Math.max(100, chunkSize);
 
         this.splitter = TokenTextSplitter.builder()
                 .withChunkSize(chunkTokens)

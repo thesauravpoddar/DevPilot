@@ -5,7 +5,6 @@ import com.example.devpilot.Entity.Repository;
 import com.example.devpilot.Exceptions.BadRequestException;
 import com.example.devpilot.Exceptions.ResourceNotFoundException;
 import com.example.devpilot.Repository.RepositoryRepository;
-import com.example.devpilot.services.Github.GitHubRateLimiter;
 import com.example.devpilot.services.Github.GithubApiClient;
 import com.example.devpilot.services.UserService;
 import com.example.devpilot.services.ai.RagSettings;
@@ -15,6 +14,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /**
  * Indexes a GitHub repo for RAG: list files → chunk → embed → store in pgvector.
@@ -35,8 +37,9 @@ import java.util.UUID;
 @Slf4j
 public class IndexingService {
 
-    private static final int VECTOR_BATCH_SIZE = 32;
-    private static final int PROGRESS_EVERY_N_FILES = 5;
+    private static final int VECTOR_BATCH_SIZE = 128;
+    private static final int FILE_FETCH_BATCH_SIZE = 8;
+    private static final int PROGRESS_EVERY_N_FILES = 25;
 
     private final RepositoryRepository repositoryRepository;
     private final UserService userService;
@@ -44,7 +47,8 @@ public class IndexingService {
     private final CodeFileFilter fileFilter;
     private final CodeChunker codeChunker;
     private final VectorStore vectorStore;
-    private final GitHubRateLimiter rateLimiter;
+    @Qualifier("githubFetchExecutor")
+    private final Executor githubFetchExecutor;
 
     @Value("${app.indexing.max-file-bytes:102400}")
     private long maxFileBytes;
@@ -94,26 +98,34 @@ public class IndexingService {
         int processed = 0;
         int totalChunks = 0;
 
-        for (String path : filePaths) {
-            try {
-                String content = gitHubApiClient.getFileContent(
-                        token, repo.getOwner(), repo.getName(), path);
-                List<Document> chunks = codeChunker.chunkFile(repoId.toString(), path, content);
-                batch.addAll(chunks);
-                totalChunks += chunks.size();
-                if (batch.size() >= VECTOR_BATCH_SIZE) {
-                    vectorStore.add(batch);
-                    batch.clear();
-                }
-            } catch (Exception ex) {
-                log.warn("Skipping file {} in {}: {}", path, repo.getFullName(), ex.getMessage());
-            }
+        for (int start = 0; start < filePaths.size(); start += FILE_FETCH_BATCH_SIZE) {
+            List<String> paths = filePaths.subList(start,
+                    Math.min(start + FILE_FETCH_BATCH_SIZE, filePaths.size()));
+            List<CompletableFuture<FileChunks>> futures = paths.stream()
+                    .map(path -> CompletableFuture.supplyAsync(() -> fetchAndChunk(
+                            token, repo, repoId, path), githubFetchExecutor))
+                    .toList();
 
-            processed++;
-            if (processed % PROGRESS_EVERY_N_FILES == 0 || processed == filePaths.size()) {
-                updateProgress(repoId, filePaths.size(), processed, totalChunks, IndexStatus.INDEXING, null);
+            for (CompletableFuture<FileChunks> future : futures) {
+                FileChunks result = future.join();
+                if (result.error() != null) {
+                    log.warn("Skipping file {} in {}: {}", result.path(), repo.getFullName(),
+                            result.error().getMessage());
+                } else {
+                    batch.addAll(result.chunks());
+                    totalChunks += result.chunks().size();
+                    while (batch.size() >= VECTOR_BATCH_SIZE) {
+                        vectorStore.add(new ArrayList<>(batch.subList(0, VECTOR_BATCH_SIZE)));
+                        batch.subList(0, VECTOR_BATCH_SIZE).clear();
+                    }
+                }
+
+                processed++;
+                if (processed % PROGRESS_EVERY_N_FILES == 0 || processed == filePaths.size()) {
+                    updateProgress(repoId, filePaths.size(), processed, totalChunks,
+                            IndexStatus.INDEXING, null);
+                }
             }
-            rateLimiter.pause();
         }
 
         if (!batch.isEmpty()) {
@@ -122,6 +134,18 @@ public class IndexingService {
 
         markReady(repoId, filePaths.size(), processed, totalChunks, repo.getFullName());
     }
+
+    private FileChunks fetchAndChunk(String token, Repository repo, UUID repoId, String path) {
+        try {
+            String content = gitHubApiClient.getFileContent(
+                    token, repo.getOwner(), repo.getName(), path);
+            return new FileChunks(path, codeChunker.chunkFile(repoId.toString(), path, content), null);
+        } catch (Exception ex) {
+            return new FileChunks(path, List.of(), ex);
+        }
+    }
+
+    private record FileChunks(String path, List<Document> chunks, Exception error) {}
 
     /** GitHub tree API → paths of source files we want to embed. */
     @SuppressWarnings("unchecked")
