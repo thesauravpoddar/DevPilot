@@ -19,6 +19,12 @@
 | Database | PostgreSQL 16 + pgvector | Application data and vector embeddings |
 | AI | OpenAI chat and embedding models | Answer generation and code search embeddings |
 
+<img width="1510" height="907" alt="image" src="https://github.com/user-attachments/assets/e5fe75cc-9b3e-473e-917a-6fa167da284a" />
+
+## A complete flow of the application 
+<img width="1283" height="885" alt="image" src="https://github.com/user-attachments/assets/9bd8852e-f0bd-4559-b60c-7d0867c584fc" />
+
+
 ## Requirements
 
 - Java 21
